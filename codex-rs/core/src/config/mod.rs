@@ -1266,6 +1266,10 @@ const DEFAULT_CODE_MODE_EXEC_YIELD_TIME_MS: u64 = 30_000;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CodeModeConfig {
+    /// Whether the embedding host permits Code Mode. Set to false to use direct tools
+    /// even when the model catalog or feature flags request Code Mode.
+    #[serde(skip)]
+    pub allowed: bool,
     pub default_exec_yield_time_ms: u64,
     /// Show handler duration, code-mode host duration, and harness overhead
     /// in each code-mode cell response.
@@ -1282,6 +1286,7 @@ pub struct CodeModeConfig {
 impl Default for CodeModeConfig {
     fn default() -> Self {
         Self {
+            allowed: true,
             default_exec_yield_time_ms: DEFAULT_CODE_MODE_EXEC_YIELD_TIME_MS,
             experimental_show_cell_overhead: false,
             tool_input_schema_max_bytes: None,
@@ -2929,6 +2934,7 @@ fn resolve_code_mode_config(config_toml: &ConfigToml) -> CodeModeConfig {
             .as_ref()
             .and_then(|config| config.heartbeat_interval_s)
             .unwrap_or_default(),
+        ..CodeModeConfig::default()
     }
 }
 

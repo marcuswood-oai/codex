@@ -235,7 +235,9 @@ impl Session {
             state.startup_prewarm = None;
         }
 
-        if self.features().enabled(Feature::CodeModePrewarm)
+        let config = &state.session_configuration.original_config_do_not_use;
+        if config.code_mode.allowed
+            && self.features().enabled(Feature::CodeModePrewarm)
             && self.services.code_mode_service.is_available()
         {
             let session = Arc::clone(self);

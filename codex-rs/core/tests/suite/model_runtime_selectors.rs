@@ -232,6 +232,27 @@ async fn remote_tool_mode_selector_overrides_feature_flags() -> Result<()> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn host_can_require_direct_tools_regardless_of_catalog_and_features() -> Result<()> {
+    skip_if_no_network!(Ok(()));
+
+    let mut model = remote_model("test-host-direct-tools");
+    model.tool_mode = Some(ToolMode::Direct);
+    let direct = response_for_remote_model(model.clone(), |_| {}).await?;
+    for tool_mode in [Some(ToolMode::CodeModeOnly), None] {
+        model.tool_mode = tool_mode;
+        let response = response_for_remote_model(model.clone(), |config| {
+            config.code_mode.allowed = false;
+            config.features.enable(Feature::CodeModeOnly).unwrap();
+        })
+        .await?;
+
+        assert_eq!(tool_names(&response.body), tool_names(&direct.body));
+        assert_eq!(response.warnings, direct.warnings);
+    }
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn remote_code_mode_only_selector_fails_closed_when_host_is_disabled() -> Result<()> {
     skip_if_no_network!(Ok(()));
 
